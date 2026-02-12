@@ -9,6 +9,9 @@ const geistMono = Geist_Mono({
 
 const siteTitle = "Unsaid";
 const siteDescription = "Anonymous inboxes for the words people never said out loud.";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: {
@@ -16,22 +19,33 @@ export const metadata: Metadata = {
     template: "%s · Unsaid",
   },
   description: siteDescription,
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
+  alternates: {
+    canonical: siteUrl,
+  },
   icons: {
-    icon: "/unsaid.png",
+    icon: "/favicon.ico",
     apple: "/unsaid.png",
   },
   openGraph: {
     title: siteTitle,
     description: siteDescription,
     type: "website",
-    images: ["/unsaid.png"],
+    url: siteUrl,
+    images: [
+      {
+        url: "/thumb.png",
+        width: 1200,
+        height: 630,
+        alt: siteTitle,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/unsaid.png"],
+    images: ["/thumb.png"],
   },
 };
 
