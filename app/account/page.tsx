@@ -6,12 +6,14 @@ import { AppShell } from "@/components/app-shell";
 import { AuthButtons } from "@/components/auth-buttons";
 import { UsernameForm } from "@/components/username-form";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { PublicLimitForm } from "@/components/public-limit-form";
 import { toggleInboxOpen } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ToggleOffIcon, ToggleOnIcon } from "@hugeicons/core-free-icons";
 import { formatRelativeTime } from "@/lib/relative-time";
+import { HiddenWordsForm } from "@/components/hidden-words-form";
+import { PauseInboxForm } from "@/components/pause-inbox-form";
+import { SharePanel } from "@/components/share-panel";
 
 export default async function AccountPage() {
   const session = await getServerSession(authOptions);
@@ -26,8 +28,9 @@ export default async function AccountPage() {
       username: true,
       name: true,
       email: true,
-      publicReplyLimit: true,
       inboxOpen: true,
+      inboxPausedUntil: true,
+      hiddenWords: true,
     },
   });
 
@@ -35,180 +38,148 @@ export default async function AccountPage() {
     redirect("/");
   }
 
-  const messageStats = await prisma.message.aggregate({
-    where: { recipientId: user.id, parentId: null },
-    _count: { id: true },
-  });
-  const replyStats = await prisma.message.aggregate({
-    where: { recipientId: user.id, parentId: { not: null } },
-    _count: { id: true },
-  });
-  const publicReplyStats = await prisma.message.aggregate({
-    where: { recipientId: user.id, parentId: { not: null }, isPublic: true },
-    _count: { id: true },
-  });
-  const latestMessage = await prisma.message.findFirst({
-    where: { recipientId: user.id, parentId: null },
-    orderBy: { createdAt: "desc" },
-  });
-  const latestReply = await prisma.message.findFirst({
-    where: { recipientId: user.id, parentId: { not: null } },
-    orderBy: { createdAt: "desc" },
-  });
-
   const now = new Date();
+  const isPaused = Boolean(user.inboxPausedUntil && user.inboxPausedUntil > now);
+  const baseUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+  const shareUrl = `${baseUrl}/${user.username}`;
 
   return (
     <AppShell username={user.username} isOwner>
-      <div className="flex flex-col gap-4">
-        <div className="space-y-1">
+      <div className="page-stack">
+        <div className="section-header">
           <h1 className="text-2xl font-semibold">Account</h1>
           <p className="text-sm text-muted-foreground">
-            Manage your inbox settings and public visibility.
+            Manage your profile and inbox settings.
           </p>
         </div>
 
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Activity
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-3">
-            <div className="rounded-2xl border border-foreground/10 bg-background/80 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Messages
-              </div>
-              <div className="mt-2 text-2xl font-semibold">
-                {messageStats._count.id}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-foreground/10 bg-background/80 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Replies
-              </div>
-              <div className="mt-2 text-2xl font-semibold">
-                {replyStats._count.id}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-foreground/10 bg-background/80 p-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Public
-              </div>
-              <div className="mt-2 text-2xl font-semibold">
-                {publicReplyStats._count.id}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Latest Activity
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="flex items-center justify-between border-b border-foreground/10 pb-2">
-              <span className="text-muted-foreground">Latest message</span>
-              <span>
-                {latestMessage
-                  ? formatRelativeTime(latestMessage.createdAt, now)
-                  : "—"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Latest reply</span>
-              <span>
-                {latestReply
-                  ? formatRelativeTime(latestReply.createdAt, now)
-                  : "—"}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Profile
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <AuthButtons user={session.user} className="self-start pt-2" />
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Username
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {user.username ? (
-                <div className="text-sm">
-                  Your inbox link is{" "}
-                  <span className="font-semibold">/{user.username}</span>.
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-6">
+            <Card className="panel-card h-fit">
+              <CardHeader className="pb-3">
+                <div className="kicker">Identity</div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {user.username ? (
+                  <div className="panel-card-muted overflow-hidden">
+                    <SharePanel
+                      url={shareUrl}
+                      orientation="vertical"
+                      className="border-0 bg-transparent shadow-none"
+                    />
+                  </div>
+                ) : null}
+                <div className="panel-card-muted p-4">
+                  <UsernameForm
+                    initialValue={user.username ?? ""}
+                    submitLabel={
+                      user.username ? "Update username" : "Claim username"
+                    }
+                  />
                 </div>
-              ) : null}
-              <UsernameForm
-                initialValue={user.username ?? ""}
-                submitLabel={user.username ? "Update username" : "Claim username"}
-              />
-            </div>
-          </CardContent>
-        </Card>
+                <div className="panel-card-muted p-4">
+                  <div className="kicker">
+                    Session
+                  </div>
+                                  <div className="mt-2">
+                                    <AuthButtons user={session.user} size="sm" className="w-full" />
+                                  </div>                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Public Replies
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="text-muted-foreground">
-              Limit how many replied messages are visible to the public.
-            </div>
-            <PublicLimitForm initialValue={user.publicReplyLimit ?? 10} />
-          </CardContent>
-        </Card>
+          <div className="flex flex-col gap-6">
+            <Card className="panel-card h-fit">
+              <CardHeader className="pb-3">
+                <div className="kicker">Inbox Controls</div>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="panel-card-muted px-4 py-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                    <div className="kicker">
+                      Status
+                    </div>
+                      <div className="mt-1 font-medium">
+                        {user.inboxOpen
+                          ? isPaused
+                            ? "Paused"
+                            : "Active"
+                          : "Closed"}
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {user.inboxOpen
+                          ? isPaused
+                            ? `Resumes ${user.inboxPausedUntil ? formatRelativeTime(user.inboxPausedUntil, now) : "soon"}.`
+                            : "Accepting new messages."
+                          : "Not accepting messages."}
+                      </div>
+                    </div>
+                    <form
+                      action={async () => {
+                        "use server";
+                        await toggleInboxOpen();
+                      }}
+                    >
+                      <Button
+                        type="submit"
+                        size="sm"
+                        variant={user.inboxOpen ? "destructive" : "default"}
+                        title={user.inboxOpen ? "Close inbox" : "Open inbox"}
+                      >
+                        <HugeiconsIcon
+                          icon={user.inboxOpen ? ToggleOnIcon : ToggleOffIcon}
+                          size={18}
+                          color="currentColor"
+                          strokeWidth={1.5}
+                        />
+                        {user.inboxOpen ? "Close" : "Open"}
+                      </Button>
+                    </form>
+                  </div>
+                </div>
 
-        <Card className="rounded-3xl border-foreground/10 bg-card/90">
-          <CardHeader className="pb-2">
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Inbox Access
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-3 text-sm">
-            <div className="text-muted-foreground">
-              {user.inboxOpen
-                ? "Inbox is open to new messages."
-                : "Inbox is closed."}
-            </div>
-            <form
-              action={async () => {
-                "use server";
-                await toggleInboxOpen();
-              }}
-            >
-              <Button
-                type="submit"
-                size="sm"
-                variant={user.inboxOpen ? "destructive" : "default"}
-              >
-                <HugeiconsIcon
-                  icon={user.inboxOpen ? ToggleOffIcon : ToggleOnIcon}
-                  size={18}
-                  color="currentColor"
-                  strokeWidth={1.5}
-                />
-                {user.inboxOpen ? "Close inbox" : "Open inbox"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                              <div className="panel-card-muted px-4 py-3">
+                                <div className="flex items-center justify-between gap-4">
+                                  <div>
+                                    <div className="kicker">
+                                      Pause
+                                    </div>
+                                    <div className="mt-1 font-medium">
+                                      {isPaused ? "Active" : "Ready"}
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      {isPaused
+                                        ? `Paused until ${
+                                            user.inboxPausedUntil
+                                              ? formatRelativeTime(user.inboxPausedUntil, now)
+                                              : "later"
+                                          }.`
+                                        : "Temporarily stop new messages."}
+                                    </div>
+                                  </div>
+                                  <PauseInboxForm isPaused={isPaused} />
+                                </div>
+                              </div>              </CardContent>
+            </Card>
+
+            <Card className="panel-card">
+              <CardHeader className="pb-3">
+                <div className="kicker">Moderation</div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="panel-card-muted px-4 py-3 text-muted-foreground">
+                  Messages containing these words will be blocked.
+                </div>
+                <HiddenWordsForm initialValue={user.hiddenWords ?? []} />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </AppShell>
   );

@@ -10,11 +10,13 @@ import {
   UserSettings01Icon,
   ViewIcon,
   Analytics01Icon,
+  HelpCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
+import { usePathname } from "next/navigation";
 
 type MobileNavProps = {
   username?: string | null;
@@ -23,10 +25,13 @@ type MobileNavProps = {
 
 export function MobileNav({ username, isOwner }: MobileNavProps) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isActive = (href: string) => pathname === href;
 
   return (
     <div className="md:hidden">
-      <div className="flex items-center justify-between rounded-3xl border border-foreground/10 bg-card/90 px-4 py-3">
+      <div className="flex items-center justify-between panel-card px-4 py-3">
         <div className="flex items-center gap-2">
           <Image
             src="/unsaid.png"
@@ -40,7 +45,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
           </span>
         </div>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <HugeiconsIcon icon={Menu01Icon} size={18} color="currentColor" strokeWidth={1.5} />
+          <HugeiconsIcon
+            icon={Menu01Icon}
+            size={18}
+            color="currentColor"
+            strokeWidth={1.5}
+          />
         </Button>
       </div>
 
@@ -51,7 +61,7 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
             className="absolute inset-0 bg-foreground/10"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-4 top-4 w-[260px] rounded-3xl border border-foreground/10 bg-card/95 p-4">
+          <div className="absolute left-4 top-6 w-56 max-w-[calc(100vw-1.5rem)] panel-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 Navigation
@@ -66,8 +76,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                   href={`/${username}`}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "rounded-2xl justify-start gap-2"
+                    buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                    }),
+                    isActive(`/${username}`) ? "nav-pill-active" : "nav-pill",
+                    "rounded-2xl justify-start gap-2",
                   )}
                 >
                   <HugeiconsIcon
@@ -84,8 +98,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                   href="/published"
                   onClick={() => setOpen(false)}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "rounded-2xl justify-start gap-2"
+                    buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                    }),
+                    isActive("/published") ? "nav-pill-active" : "nav-pill",
+                    "rounded-2xl justify-start gap-2",
                   )}
                 >
                   <HugeiconsIcon
@@ -102,8 +120,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                   href="/analytics"
                   onClick={() => setOpen(false)}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "rounded-2xl justify-start gap-2"
+                    buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                    }),
+                    isActive("/analytics") ? "nav-pill-active" : "nav-pill",
+                    "rounded-2xl justify-start gap-2",
                   )}
                 >
                   <HugeiconsIcon
@@ -120,8 +142,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                   href="/account"
                   onClick={() => setOpen(false)}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "rounded-2xl justify-start gap-2"
+                    buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                    }),
+                    isActive("/account") ? "nav-pill-active" : "nav-pill",
+                    "rounded-2xl justify-start gap-2",
                   )}
                 >
                   <HugeiconsIcon
@@ -134,10 +160,29 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                 </Link>
               ) : null}
               {isOwner ? (
-                <SignOutButton
-                  size="sm"
-                  className="w-full justify-center"
-                />
+                <Link
+                  href="/help"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                    }),
+                    isActive("/help") ? "nav-pill-active" : "nav-pill",
+                    "rounded-2xl justify-start gap-2",
+                  )}
+                >
+                  <HugeiconsIcon
+                    icon={HelpCircleIcon}
+                    size={18}
+                    color="currentColor"
+                    strokeWidth={1.5}
+                  />
+                  Help
+                </Link>
+              ) : null}
+              {isOwner ? (
+                <SignOutButton size="sm" className="w-full justify-center" />
               ) : null}
             </div>
           </div>

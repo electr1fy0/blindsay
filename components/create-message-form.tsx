@@ -28,7 +28,14 @@ export function CreateMessageForm({
     startTransition(async () => {
       try {
         setError(null);
-        await createAnonymousMessage(recipientId, recipientUsername, content);
+        const result = await createAnonymousMessage(recipientId, recipientUsername, content);
+        
+        if (!result.success && result.error) {
+          setError(result.error);
+          toast.error(result.error);
+          return;
+        }
+
         setContent("");
         toast("Sent.");
         if (onSuccess) onSuccess();
@@ -48,7 +55,7 @@ export function CreateMessageForm({
         value={content}
         onChange={(e) => setContent(e.target.value)}
         disabled={isPending}
-        className="min-h-[90px] bg-background/70"
+        className="min-h-[90px]"
       />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex justify-end">

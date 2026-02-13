@@ -22,23 +22,59 @@ function containsBlockedWords(content: string) {
   return blockedWords.some((word) => normalized.includes(word));
 }
 
+function normalizeHiddenWords(words: string[]) {
+  return words
+    .map((word) => word.trim().toLowerCase())
+    .filter((word) => word.length > 0);
+}
+
+function containsHiddenWords(content: string, words: string[]) {
+  if (words.length === 0) return false;
+  const normalized = content.toLowerCase();
+  return words.some((word) => normalized.includes(word));
+}
+
+
 export async function createAnonymousMessage(
   recipientId: string,
   recipientUsername: string,
   content: string
 ) {
   if (!content || content.trim() === "") {
-    throw new Error("Content cannot be empty");
+    return { error: "Content cannot be empty", success: false };
   }
 
   if (containsBlockedWords(content)) {
-    throw new Error("Please remove abusive language.");
+    return { error: "Please remove abusive language.", success: false };
+  }
+
+  const recipient = await prisma.user.findUnique({
+    where: { id: recipientId },
+    select: { inboxOpen: true, inboxPausedUntil: true, hiddenWords: true },
+  });
+
+  if (!recipient) {
+    return { error: "Recipient not found.", success: false };
+  }
+
+  const now = new Date();
+  if (!recipient.inboxOpen) {
+    return { error: "This inbox is currently closed.", success: false };
+  }
+
+  if (recipient.inboxPausedUntil && recipient.inboxPausedUntil > now) {
+    return { error: "This inbox is temporarily paused. Please try again later.", success: false };
+  }
+
+  const hiddenWords = normalizeHiddenWords(recipient.hiddenWords ?? []);
+  if (containsHiddenWords(content, hiddenWords)) {
+    return { error: "Your message contains a blocked word.", success: false };
   }
 
   const ip = await getClientIp();
   const limit = checkRateLimit(`msg:${ip}:${recipientId}`, 5, 10 * 60 * 1000);
   if (!limit.ok) {
-    throw new Error("Too many messages. Please try again later.");
+    return { error: "Too many messages. Please try again later.", success: false };
   }
 
   await prisma.message.create({
@@ -49,6 +85,7 @@ export async function createAnonymousMessage(
   });
 
   revalidatePath(`/${recipientUsername}`);
+  return { success: true };
 }
 
 export async function createReplyMessage(
@@ -88,7 +125,6 @@ export async function createReplyMessage(
       content,
       recipientId,
       parentId,
-      isPublic: true,
     },
   });
 
@@ -135,26 +171,6 @@ export async function updateReplyMessage(
   revalidatePath(`/${recipientUsername}`);
 }
 
-export async function reportMessage(messageId: string, reason: string) {
-  const safeReason = reason.trim().slice(0, 200);
-  if (!safeReason) {
-    throw new Error("Please include a reason.");
-  }
-  const ip = await getClientIp();
-
-  const limit = checkRateLimit(`report:${ip}`, 3, 10 * 60 * 1000);
-  if (!limit.ok) {
-    throw new Error("Too many reports. Please try again later.");
-  }
-
-  await prisma.messageReport.create({
-    data: {
-      messageId,
-      reason: safeReason,
-      ip,
-    },
-  });
-}
 
 export async function setUsername(username: string) {
   const session = await getServerSession(authOptions);
@@ -183,22 +199,6 @@ export async function setUsername(username: string) {
   });
 
   redirect(`/${user.username}`);
-}
-
-export async function updatePublicReplyLimit(limit: number) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    throw new Error("You must be signed in.");
-  }
-
-  const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
-
-  await prisma.user.update({
-    where: { email: session.user.email },
-    data: { publicReplyLimit: safeLimit },
-  });
-
-  redirect("/account");
 }
 
 export async function deleteMessage(messageId: string, recipientUsername: string) {
@@ -235,6 +235,54 @@ export async function deleteMessage(messageId: string, recipientUsername: string
   }
 
   revalidatePath(`/${recipientUsername}`);
+  revalidatePath("/published");
+}
+
+export async function updateHiddenWords(words: string[]) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    throw new Error("You must be signed in.");
+  }
+
+  const normalized = normalizeHiddenWords(words);
+
+  await prisma.user.update({
+    where: { email: session.user.email },
+    data: { hiddenWords: normalized.slice(0, 50) },
+  });
+
+  revalidatePath("/account");
+}
+
+export async function pauseInbox(hours: number) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    throw new Error("You must be signed in.");
+  }
+
+  const safeHours = Math.max(1, Math.min(720, Math.floor(hours)));
+  const pauseUntil = new Date(Date.now() + safeHours * 60 * 60 * 1000);
+
+  await prisma.user.update({
+    where: { email: session.user.email },
+    data: { inboxPausedUntil: pauseUntil },
+  });
+
+  revalidatePath("/account");
+}
+
+export async function clearInboxPause() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    throw new Error("You must be signed in.");
+  }
+
+  await prisma.user.update({
+    where: { email: session.user.email },
+    data: { inboxPausedUntil: null },
+  });
+
+  revalidatePath("/account");
 }
 
 export async function toggleInboxOpen() {
@@ -257,5 +305,5 @@ export async function toggleInboxOpen() {
     data: { inboxOpen: !user.inboxOpen },
   });
 
-  redirect("/account");
+  revalidatePath("/account");
 }
