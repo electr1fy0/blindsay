@@ -8,10 +8,13 @@ import {
   Menu01Icon,
   Notification03Icon,
   UserSettings01Icon,
+  ViewIcon,
+  Analytics01Icon,
 } from "@hugeicons/core-free-icons";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/components/sign-out-button";
 
 type MobileNavProps = {
   username?: string | null;
@@ -28,11 +31,13 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
           <Image
             src="/unsaid.png"
             alt="Unsaid logo"
-            width={22}
-            height={22}
-            className="rounded-md border border-foreground/15"
+            width={26}
+            height={26}
+            className="rounded-md"
           />
-          <span className="text-sm font-semibold">Unsaid</span>
+          <span className="text-sm font-semibold tracking-[0.06em]">
+            Unsaid
+          </span>
         </div>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
           <HugeiconsIcon icon={Menu01Icon} size={18} color="currentColor" strokeWidth={1.5} />
@@ -76,6 +81,42 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
               ) : null}
               {isOwner ? (
                 <Link
+                  href="/published"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "rounded-2xl justify-start gap-2"
+                  )}
+                >
+                  <HugeiconsIcon
+                    icon={ViewIcon}
+                    size={18}
+                    color="currentColor"
+                    strokeWidth={1.5}
+                  />
+                  Published
+                </Link>
+              ) : null}
+              {isOwner ? (
+                <Link
+                  href="/analytics"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "rounded-2xl justify-start gap-2"
+                  )}
+                >
+                  <HugeiconsIcon
+                    icon={Analytics01Icon}
+                    size={18}
+                    color="currentColor"
+                    strokeWidth={1.5}
+                  />
+                  Analytics
+                </Link>
+              ) : null}
+              {isOwner ? (
+                <Link
                   href="/account"
                   onClick={() => setOpen(false)}
                   className={cn(
@@ -91,6 +132,12 @@ export function MobileNav({ username, isOwner }: MobileNavProps) {
                   />
                   Account
                 </Link>
+              ) : null}
+              {isOwner ? (
+                <SignOutButton
+                  size="sm"
+                  className="w-full justify-center"
+                />
               ) : null}
             </div>
           </div>
