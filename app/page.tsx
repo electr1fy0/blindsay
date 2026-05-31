@@ -1,24 +1,61 @@
 import Link from "next/link";
 import Image from "next/image";
 import { AuthButtons } from "@/components/auth-buttons";
+import { LandingFaq } from "@/components/landing-faq";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Notification03Icon,
-  Message01Icon,
-  Link01Icon,
-  QrCode01Icon,
-  Shield01Icon,
-  ViewOffIcon,
-  Settings01Icon,
-  ToggleOnIcon,
-  GithubIcon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+
+const steps = [
+  {
+    count: "01",
+    title: "Claim a private address",
+    body: "Choose your name and share one quiet link wherever people find you.",
+  },
+  {
+    count: "02",
+    title: "Receive what went unsaid",
+    body: "Anonymous messages, candid feedback, and AMA questions arrive in an inbox only you can read.",
+  },
+  {
+    count: "03",
+    title: "Answer on your terms",
+    body: "Reply to bring a conversation into public view. Leave the rest private.",
+  },
+] as const;
+
+const questions = [
+  {
+    title: "Can anyone see messages sent to me?",
+    answer: "No. A message stays private unless you choose to reply to it.",
+  },
+  {
+    title: "Can I pause new messages?",
+    answer: "Yes. Pause your link or close the inbox whenever you need quiet.",
+  },
+  {
+    title: "What protects me from abusive messages?",
+    answer:
+      "Hidden-word controls let you filter phrases before they reach you.",
+  },
+  {
+    title: "Is Blindsay really anonymous? Can you trace senders?",
+    answer:
+      "Yes, it is completely anonymous. We do not track IP addresses, exact locations, or browser details of senders, ensuring their thoughts and feedback remain secure.",
+  },
+  {
+    title: "What is Blindsay best used for?",
+    answer:
+      "It is perfect for hosting open audience AMAs, gathering candid constructive feedback from colleagues or readers, and giving people a safe space to share what they normally hold back.",
+  },
+  {
+    title: "Is the platform free to use?",
+    answer:
+      "Yes. You can claim your personal quiet link, receive messages, gather feedback, and run AMAs entirely free of charge.",
+  },
+] as const;
 
 export default async function Page() {
   const session = await getServerSession(authOptions);
@@ -29,285 +66,721 @@ export default async function Page() {
       })
     : null;
 
-  const ghRes = await fetch("https://api.github.com/repos/electr1fy0/blindsay", {
-    next: { revalidate: 3600 },
-    headers: { Accept: "application/vnd.github+json" },
-  }).catch(() => null);
-  const ghData = ghRes?.ok ? await ghRes.json() : null;
-  const starCount: number | null = ghData?.stargazers_count ?? null;
-  const formattedStars =
-    starCount === null
-      ? null
-      : starCount >= 1000
-        ? `${(starCount / 1000).toFixed(1)}k`
-        : String(starCount);
+  let starsCount = 0;
+  try {
+    const res = await fetch("https://api.github.com/repos/electr1fy0/blindsay", {
+      next: { revalidate: 3600 },
+      headers: {
+        "User-Agent": "blindsay-app",
+      },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      starsCount = data.stargazers_count || 0;
+    }
+  } catch (e) {
+    console.error("Failed to fetch GitHub stars:", e);
+  }
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto flex max-w-4xl flex-col gap-10 px-[19px] py-10">
-        <header className="panel-card grid gap-6 p-6 md:grid-cols-[1.1fr_0.9fr] md:items-center">
-          <div className="section-header">
-            <div className="flex items-center gap-3">
+    <div className="h-screen overflow-y-auto w-full bg-[#141416] relative text-[#eeecea] selection:bg-primary/30">
+      <div className="relative z-20">
+        <div className="mx-auto max-w-2xl px-6 pb-24 pt-7 sm:px-10 lg:px-0">
+          <nav className="flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2.5">
               <Image
                 src="/blindsay.png"
                 alt="BLINDSAY logo"
-                width={40}
-                height={40}
-                className="rounded-lg"
+                width={36}
+                height={36}
+                className="opacity-70 grayscale rounded-md"
               />
-              <p className="text-sm uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-[12px] font-medium tracking-[0.12em] uppercase text-[#eeecea] opacity-80 select-none">
                 BLINDSAY
-              </p>
-              <span className="github-badge-wrap inline-flex rounded-2xl p-px">
-                <Link
-                href="https://github.com/electr1fy0/blindsay"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="github-badge flex items-center gap-1.5 rounded-[calc(theme(borderRadius.2xl)-2px)] bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.88))] px-3 py-1.5 text-[0.65rem] uppercase tracking-[0.12em] text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] transition-colors hover:text-foreground"
-              >
-                <HugeiconsIcon icon={GithubIcon} size={13} color="currentColor" strokeWidth={1.5} />
-                <span>GitHub</span>
-                <span className="opacity-30">|</span>
-                <HugeiconsIcon icon={StarIcon} size={13} color="currentColor" strokeWidth={1.5} />
-                {formattedStars !== null && <span>{formattedStars}</span>}
-              </Link>
               </span>
-            </div>
-            <h1 className="text-3xl font-semibold leading-tight md:text-4xl">
-              Anonymous messages, without fear.
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Share one link, get honest anonymous notes, and choose what goes
-              public.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
+            </Link>
+            <div className="flex items-center gap-2">
               {!session ? (
-                <AuthButtons user={null} size="lg" />
-              ) : viewer?.username ? (
-                <Link
-                  href={`/${viewer.username}`}
-                  className={cn(
-                    buttonVariants({ variant: "default", size: "lg" }),
-                    "rounded-2xl md:mt-4 mt-2",
-                  )}
-                >
-                  Open inbox
-                </Link>
+                <>
+                  <AuthButtons
+                    user={null}
+                    size="default"
+                    variant="ghost"
+                    signInLabel="Log in"
+                    className="[&_button]:rounded-full [&_button]:border [&_button]:border-white/10 [&_button]:px-5 [&_button]:h-10 [&_button]:text-[#ddd] [&_button]:hover:bg-white/[0.06] [&_button]:hover:text-white [&_svg]:hidden"
+                  />
+                  <AuthButtons
+                    user={null}
+                    size="default"
+                    variant="default"
+                    signInLabel="Start inbox"
+                    className="[&_button]:rounded-full [&_button]:px-5 [&_button]:h-10 [&_svg]:hidden"
+                  />
+                </>
               ) : (
                 <Link
-                  href="/onboarding"
+                  href={
+                    viewer?.username ? `/${viewer.username}` : "/onboarding"
+                  }
                   className={cn(
-                    buttonVariants({ variant: "default", size: "lg" }),
-                    "rounded-2xl",
+                    buttonVariants({ variant: "default", size: "default" }),
+                    "rounded-full px-5 h-10",
                   )}
                 >
-                  Claim username
+                  {viewer?.username ? "Open inbox" : "Claim username"}
                 </Link>
               )}
             </div>
-          </div>
-          <div className="rounded-3xl border border-foreground/10 bg-background/90 p-4">
-            <div className="panel-card-subtle border-dashed p-4 text-sm">
-              <div className="flex items-center justify-between text-[0.6rem] uppercase tracking-[0.22em] text-muted-foreground">
-                <span>Share link</span>
-                <span>/you</span>
-              </div>
-              <div className="mt-3 grid gap-2">
-                <div className="panel-card-muted bg-muted/30 p-3">
-                  “I never said this, but…”
-                </div>
-                <div className="panel-card-muted bg-muted/30 p-3">
-                  “Thanks for showing up.”
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
-              <div className="panel-card-subtle p-3">
-                Replies publish automatically.
-              </div>
-              <div className="panel-card-subtle p-3">
-                Pause your link or close the inbox anytime.
-              </div>
-            </div>
-          </div>
-        </header>
+          </nav>
 
-        <section className="section-grid md:grid-cols-3">
-          {[
-            {
-              icon: Notification03Icon,
-              title: "Inbox",
-              text: "Receive anonymous notes in one private stream.",
-            },
-            {
-              icon: Message01Icon,
-              title: "Replies",
-              text: "Reply to publish, always public.",
-            },
-            {
-              icon: Link01Icon,
-              title: "Share",
-              text: "One clean link for all conversations.",
-            },
-            {
-              icon: QrCode01Icon,
-              title: "QR",
-              text: "Instant QR sharing for offline moments.",
-            },
-            {
-              icon: Shield01Icon,
-              title: "Safety",
-              text: "Built-in hidden-word filters.",
-            },
-            {
-              icon: Settings01Icon,
-              title: "Controls",
-              text: "Pause links and close your inbox.",
-            },
-          ].map((item) => (
-            <div key={item.title} className="panel-card p-4 text-sm">
-              <div className="flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.22em] text-muted-foreground">
-                <HugeiconsIcon
-                  icon={item.icon}
-                  size={18}
-                  color="currentColor"
-                  strokeWidth={1.5}
-                />
-                {item.title}
+          <header className="landing-reveal pt-24 sm:pt-32 flex flex-col items-center text-center relative z-10">
+            <Link
+              href="https://github.com/electr1fy0/blindsay"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative mb-6 p-[1px] rounded-full transition-all duration-300"
+            >
+              {/* Dynamic 1px border layer */}
+              <div className="absolute inset-0 rounded-full bg-white/10 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-[#ff2a5f] group-hover:via-[#ffb000] group-hover:via-[#00f5a0] group-hover:via-[#00b9ff] group-hover:to-[#b800ff]" />
+              
+              {/* Inner content layer masking the gradient to show only a sharp 1px outline border */}
+              <div className="relative flex items-center gap-2.5 rounded-full bg-[#1c1c1f] px-3.5 py-1.5 text-xs text-[#a8a5a1] transition-all duration-300 group-hover:text-white">
+                <svg
+                  height="14"
+                  width="14"
+                  viewBox="0 0 16 16"
+                  className="fill-current text-[#888681] group-hover:text-white transition-colors duration-200"
+                >
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                </svg>
+                <span className="font-medium tracking-wide">GitHub</span>
+                {starsCount > 0 && (
+                  <>
+                    <span className="text-white/10 group-hover:text-white/20 transition-colors duration-200">|</span>
+                    <span className="font-mono text-[11px] text-[#b2afaa] group-hover:text-white transition-colors duration-200 flex items-center gap-1">
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="text-[#888681] group-hover:text-white transition-colors duration-200"
+                      >
+                        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                      </svg>
+                      {starsCount}
+                    </span>
+                  </>
+                )}
               </div>
-              <p className="mt-3">{item.text}</p>
-            </div>
-          ))}
-        </section>
+            </Link>
 
-        <section className="panel-card p-6">
-          <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr] md:items-start">
-            <div className="section-header">
-              <h2 className="text-xl font-semibold">Public by choice</h2>
-              <p className="text-sm text-muted-foreground">
-                You decide what gets seen: publish replies, keep the rest
-                private.
-              </p>
-            </div>
-            <div className="panel-card-subtle border-dashed p-4">
-              <div className="grid gap-3 text-xs text-muted-foreground">
-                <div className="panel-card p-3">Anonymous message arrives</div>
-                <div className="grid gap-2 md:grid-cols-2">
-                  <div className="panel-card p-3">
-                    Replied messages published
-                  </div>
-                  <div className="panel-card p-3">Unreplied stays private</div>
-                </div>
-                <div className="panel-card p-3">
-                  Public feed shows replied messages
-                </div>
+            <div className="relative w-full max-w-2xl">
+              {/* Floating context-relevant SVG 1: Minimalist paper airplane (Sky Blue to Emerald) */}
+              <div className="absolute -top-12 left-4 sm:-left-12 pointer-events-none select-none animate-bounce" style={{ animationDuration: '6s' }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#airplane-grad)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_2px_8px_rgba(0,185,255,0.25)]">
+                  <defs>
+                    <linearGradient id="airplane-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#00b9ff" />
+                      <stop offset="100%" stopColor="#00f5a0" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M22 2L2 9l8.71 3.79L22 2z" />
+                  <path d="M10.71 12.79L14 22l8-20-8 20z" />
+                </svg>
               </div>
-            </div>
-          </div>
-        </section>
+              
+              {/* Floating context-relevant SVG 2: Minimalist open envelope (Amber to Orange) */}
+              <div className="absolute -top-10 right-4 sm:-right-8 pointer-events-none select-none animate-bounce" style={{ animationDuration: '7s', animationDelay: '0.5s' }}>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="url(#envelope-grad)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_2px_8px_rgba(255,90,0,0.25)]">
+                  <defs>
+                    <linearGradient id="envelope-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ffb000" />
+                      <stop offset="100%" stopColor="#ff5a00" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              </div>
 
-        <section className="section-grid md:grid-cols-3">
-          <div className="panel-card p-4 text-sm">
-            <div className="flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.22em] text-muted-foreground">
-              <HugeiconsIcon
-                icon={ToggleOnIcon}
-                size={18}
-                color="currentColor"
-                strokeWidth={1.5}
-              />
-              Inbox controls
-            </div>
-            <p className="mt-3">Pause or close your inbox in one tap.</p>
-          </div>
-          <div className="panel-card p-4 text-sm">
-            <div className="flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.22em] text-muted-foreground">
-              <HugeiconsIcon
-                icon={ViewOffIcon}
-                size={18}
-                color="currentColor"
-                strokeWidth={1.5}
-              />
-              Privacy
-            </div>
-            <p className="mt-3">Unreplied notes never show publicly.</p>
-          </div>
-          <div className="panel-card p-4 text-sm">
-            <div className="flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.22em] text-muted-foreground">
-              <HugeiconsIcon
-                icon={Shield01Icon}
-                size={18}
-                color="currentColor"
-                strokeWidth={1.5}
-              />
-              Safety
-            </div>
-            <p className="mt-3">Built-in filters keep things calm.</p>
-          </div>
-        </section>
+              {/* Floating context-relevant SVG 3: Minimalist speech bubble with dots (Pink to Purple) */}
+              <div className="absolute -bottom-10 right-4 sm:-right-12 pointer-events-none select-none animate-bounce" style={{ animationDuration: '8s', animationDelay: '1s' }}>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#bubble-grad)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_2px_8px_rgba(127,0,255,0.25)]">
+                  <defs>
+                    <linearGradient id="bubble-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ff007f" />
+                      <stop offset="100%" stopColor="#7f00ff" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  <circle cx="8" cy="10" r="1" fill="url(#bubble-grad)" />
+                  <circle cx="12" cy="10" r="1" fill="url(#bubble-grad)" />
+                  <circle cx="16" cy="10" r="1" fill="url(#bubble-grad)" />
+                </svg>
+              </div>
 
-        <section className="section-grid md:grid-cols-[1.1fr_0.9fr]">
-          <div className="panel-card p-6">
-            <h2 className="text-xl font-semibold">Safety & moderation</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Abuse controls are lightweight by default and grow with your
-              inbox.
+              {/* Floating context-relevant SVG 4: Minimalist feedback heart (Crimson to Rose) */}
+              <div className="absolute -bottom-8 left-4 sm:-left-8 pointer-events-none select-none animate-bounce" style={{ animationDuration: '9s', animationDelay: '1.5s' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#heart-grad)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_2px_8px_rgba(255,0,85,0.25)]">
+                  <defs>
+                    <linearGradient id="heart-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ff0055" />
+                      <stop offset="100%" stopColor="#ff5e97" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl md:text-6.5xl font-medium leading-[1.08] tracking-[-0.05em] text-[#f1efed]">
+                Receive the unsaid words{" "}
+                <span className="font-normal text-primary">
+                  anonymously.
+                </span>
+              </h1>
+            </div>
+            <p className="mt-6 text-base sm:text-lg leading-7 sm:leading-8 text-[#888681] max-w-lg font-light tracking-wide text-center">
+              Anonymous messages, AMAs, and feedback.
+              <br />
+              Private by default, public by choice.
             </p>
-            <div className="mt-4 grid gap-2 text-sm">
-              <div className="panel-card-muted p-3">
-                Hidden words filter for toxic phrases.
-              </div>
-              <div className="panel-card-muted p-3">
-                Pause your inbox without disabling the link.
-              </div>
-            </div>
-          </div>
-          <div className="panel-card p-6">
-            <h2 className="text-xl font-semibold">Mobile ready</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Share your link, review messages, and reply fast from your phone.
-            </p>
-            <div className="mt-4 panel-card-subtle border-dashed p-4 text-sm">
-              Your inbox and sharing tools stay quick and clear on small
-              screens.
-            </div>
-          </div>
-        </section>
-
-        <section className="panel-card p-6">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-2xl font-semibold">
-                Start your inbox today.
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                It takes a minute to claim your username.
-              </p>
-            </div>
-            <div className="flex gap-2">
+            <div className="mt-8 flex flex-wrap justify-center items-center gap-4">
               {viewer?.username ? (
                 <Link
                   href={`/${viewer.username}`}
                   className={cn(
                     buttonVariants({ variant: "default", size: "lg" }),
-                    "rounded-2xl",
+                    "h-13 rounded-full px-9 text-base font-medium bg-primary text-white hover:bg-primary/90 transition-all duration-200 cursor-pointer shadow-none hover:shadow-none focus:ring-0",
                   )}
                 >
-                  Open inbox
+                  Open your inbox
                 </Link>
               ) : (
-                <Link
-                  href="/onboarding"
-                  className={cn(
-                    buttonVariants({ variant: "default", size: "lg" }),
-                    "rounded-2xl",
-                  )}
-                >
-                  Claim username
-                </Link>
+                <AuthButtons
+                  user={null}
+                  size="lg"
+                  variant="default"
+                  signInLabel={
+                    <span className="relative pb-0.5 inline-flex flex-col items-center">
+                      <span>Start your inbox</span>
+                      <span className="absolute left-0 right-0 bottom-[-4px] h-[7px] overflow-visible pointer-events-none select-none">
+                        <svg
+                          width="100%"
+                          height="7"
+                          viewBox="0 0 140 7"
+                          preserveAspectRatio="none"
+                          className="w-full h-full stroke-[url(#squiggly-grad-hero)] origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100"
+                          fill="none"
+                        >
+                          <defs>
+                            <linearGradient id="squiggly-grad-hero" x1="0%" y1="0%" x2="100%" y2="0%">
+                              <stop offset="0%" stopColor="#ff2a5f" />
+                              <stop offset="100%" stopColor="#ffb000" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            d="M 0 3.5 Q 8.75 0, 17.5 3.5 T 35 3.5 T 52.5 3.5 T 70 3.5 T 87.5 3.5 T 105 3.5 T 122.5 3.5 T 140 3.5"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                  }
+                  className="[&_button]:h-13 [&_button]:rounded-full [&_button]:px-9 [&_button]:text-base [&_button]:font-medium [&_button]:bg-primary [&_button]:text-white [&_button]:hover:bg-primary/90 [&_button]:transition-all [&_button]:duration-200 [&_button]:cursor-pointer [&_svg]:hidden"
+                />
               )}
             </div>
-          </div>
-        </section>
+          </header>
+
+          <main className="landing-reveal-late">
+            <section className="mt-36 max-w-[46rem] sm:mt-48">
+              <h2 className="mb-8 text-2xl font-medium tracking-[-0.035em]">
+                A softer place for conversations, feedback, and open AMAs.
+              </h2>
+              <div className="space-y-7 text-lg leading-[1.75] text-[#bbb8b4] sm:text-xl">
+                <p>
+                  Some thoughts need distance before they can be shared.
+                  Blindsay gives friends, readers, and strangers a private way
+                  to leave anonymous messages, share constructive feedback, or start spontaneous AMAs.
+                </p>
+                <p>
+                  Your inbox belongs to you.{" "}
+                  <span className="font-medium text-[#ebe7e2]">
+                    Nothing becomes public
+                  </span>{" "}
+                  until you choose to answer it.
+                </p>
+              </div>
+            </section>
+
+            <section className="mt-28 sm:mt-36">
+              <div className="mb-10 max-w-[42rem]">
+                <p className="mb-4 font-mono text-xs uppercase tracking-[0.22em] text-[#777672]">
+                  The exchange
+                </p>
+                <h2 className="text-3xl font-medium tracking-[-0.05em]">
+                  One link. Open questions, private replies.
+                </h2>
+              </div>
+              <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
+                <div className="rounded-[1.25rem] border border-white/[0.1] p-6 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <p className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-[#777672]">
+                      Share your prompt
+                    </p>
+                    <div className="mt-6 text-[#96938f]/60">
+                      <svg
+                        width="48"
+                        height="48"
+                        viewBox="0 0 48 48"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-primary/70"
+                      >
+                        <rect
+                          x="4"
+                          y="12"
+                          width="40"
+                          height="28"
+                          rx="8"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeDasharray="3 3"
+                        />
+                        <path
+                          d="M20 26l8-8M22 18h6v6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx="12" cy="20" r="2" fill="currentColor" />
+                        <circle cx="36" cy="32" r="2" fill="currentColor" />
+                      </svg>
+                    </div>
+                    <p className="mt-6 text-2xl font-medium tracking-[-0.045em] text-[#ece9e5]">
+                      Say what you never said.
+                    </p>
+                    <p className="mt-4 text-sm leading-6 text-[#8d8a86]">
+                      A personal link lets people leave messages, ask questions, or share candid feedback anonymously.
+                    </p>
+                  </div>
+                  <div className="mt-10 flex items-center justify-between rounded-lg border border-white/[0.09] px-4 py-3 font-mono text-xs text-[#96938f]">
+                    <span>blindsay.app/you</span>
+                    <span className="text-primary">Copy</span>
+                  </div>
+                </div>
+                <div className="rounded-[1.25rem] border border-white/[0.1] p-6 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[0.68rem] uppercase tracking-[0.22em] text-[#777672]">
+                      <span>Private inbox</span>
+                      <span>Anonymous</span>
+                    </div>
+                    <div className="mt-6 text-[#96938f]/60">
+                      <svg
+                        width="48"
+                        height="48"
+                        viewBox="0 0 48 48"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-primary/70"
+                      >
+                        <rect
+                          x="6"
+                          y="10"
+                          width="36"
+                          height="24"
+                          rx="6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          fill="none"
+                        />
+                        <path
+                          d="M6 14l18 11.5L42 14"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                        <rect
+                          x="28"
+                          y="24"
+                          width="12"
+                          height="9"
+                          rx="2"
+                          fill="#EF4444"
+                          className="stroke-white/10"
+                          strokeWidth="1"
+                        />
+                        <path
+                          d="M31 24v-2.5a3 3 0 016 0v2.5"
+                          stroke="#EF4444"
+                          strokeWidth="1"
+                          fill="none"
+                        />
+                      </svg>
+                    </div>
+                    <p className="mt-6 max-w-md text-xl tracking-[-0.03em] text-[#e5e2de]">
+                      &ldquo;I still think about the kindness you showed me that
+                      day.&rdquo;
+                    </p>
+                  </div>
+                  <div>
+                    <div className="my-7 h-px bg-white/[0.09]" />
+                    <div className="flex gap-4">
+                      <span className="mt-1 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-primary">
+                        Reply
+                      </span>
+                      <p className="text-sm leading-6 text-[#b2afaa]">
+                        I did not know you needed it. Thank you for telling me.
+                        <span className="mt-2 block text-[#706d69]">
+                          Replying makes this exchange public.
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-32 sm:mt-40">
+              <div className="mb-10 inline-flex rounded-full border border-white/10 px-4 py-2 font-mono text-xs text-[#96938f]">
+                How it works <span className="ml-3 text-primary">03</span>
+              </div>
+              <div className="border-t border-white/[0.09]">
+                {steps.map((step) => (
+                  <div
+                    key={step.count}
+                    className="grid gap-4 border-b border-dashed border-white/[0.11] py-8 sm:grid-cols-[4.5rem_18rem_1fr] sm:items-start"
+                  >
+                    <span className="font-mono text-xs text-primary">
+                      {step.count}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      {step.count === "01" && (
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-primary shrink-0"
+                        >
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
+                      )}
+                      {step.count === "02" && (
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-primary shrink-0"
+                        >
+                          <rect x="2" y="4" width="20" height="16" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                      )}
+                      {step.count === "03" && (
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-primary shrink-0"
+                        >
+                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                        </svg>
+                      )}
+                      <h3 className="text-lg font-medium tracking-[-0.025em]">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="max-w-md text-base leading-7 text-[#96938f]">
+                      {step.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="mt-32 sm:mt-40">
+              <h2 className="mb-8 text-3xl font-medium tracking-[-0.05em]">
+                Private first. Public by choice.
+              </h2>
+              <p className="mb-12 max-w-[43rem] text-lg leading-8 text-[#a8a5a1]">
+                A simple boundary makes room for braver words: unopened messages
+                stay yours alone, while a reply turns one into a conversation.
+              </p>
+              <div className="grid gap-5 md:grid-cols-2">
+                <div className="rounded-[1.25rem] border border-white/[0.1] p-6 sm:p-8">
+                  <div className="mb-16 flex items-center justify-between font-mono text-xs text-[#777672]">
+                    <span>INBOX / PRIVATE</span>
+                    <span className="rounded-full bg-white/[0.05] px-3 py-1">
+                      Unread
+                    </span>
+                  </div>
+                  <blockquote className="text-xl tracking-[-0.025em] text-[#e4e1dd]">
+                    &ldquo;I never told you how much that helped.&rdquo;
+                  </blockquote>
+                  <p className="mt-4 text-sm text-[#7f7d78]">
+                    Visible only to you until you respond.
+                  </p>
+                </div>
+                <div className="rounded-[1.25rem] border border-white/[0.1] p-6 sm:p-8">
+                  <div className="mb-16 flex items-center justify-between font-mono text-xs text-[#777672]">
+                    <span>REPLY / PUBLISHED</span>
+                    <span className="rounded-full bg-primary/15 px-3 py-1 text-primary">
+                      Live
+                    </span>
+                  </div>
+                  <blockquote className="text-xl tracking-[-0.025em] text-[#e4e1dd]">
+                    &ldquo;You were worth showing up for.&rdquo;
+                  </blockquote>
+                  <p className="mt-4 text-sm text-[#7f7d78]">
+                    Your reply makes the exchange visible.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-28 sm:mt-36">
+              <div className="mb-10 space-y-4">
+                <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#777672]">
+                  Built-in controls
+                </p>
+                <h2 className="text-3xl font-medium tracking-[-0.05em] text-[#f1efed]">
+                  Keep the door open, safely.
+                </h2>
+                <p className="text-base leading-7 text-[#85827e] max-w-lg">
+                  Lightweight boundaries are always within reach when the
+                  conversation needs them.
+                </p>
+              </div>
+              <div className="grid gap-5 md:grid-cols-3">
+                {[
+                  {
+                    title: "Hidden words",
+                    detail:
+                      "Filter names and phrases before they reach your inbox.",
+                    meta: "14 filters",
+                    illustration: (
+                      <svg
+                        width="40"
+                        height="40"
+                        viewBox="0 0 40 40"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-primary/70"
+                      >
+                        <rect
+                          x="4"
+                          y="8"
+                          width="32"
+                          height="24"
+                          rx="6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeDasharray="3 3"
+                        />
+                        <path
+                          d="M12 20h10M14 26h6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        <circle
+                          cx="28"
+                          cy="20"
+                          r="3"
+                          fill="#EF4444"
+                          className="animate-pulse"
+                        />
+                      </svg>
+                    ),
+                  },
+                  {
+                    title: "Pause inbox",
+                    detail:
+                      "Stop incoming messages without taking down your link.",
+                    meta: "Available",
+                    illustration: (
+                      <svg
+                        width="40"
+                        height="40"
+                        viewBox="0 0 40 40"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-primary/70"
+                      >
+                        <rect
+                          x="6"
+                          y="12"
+                          width="28"
+                          height="16"
+                          rx="8"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                        <circle cx="14" cy="20" r="5" fill="currentColor" />
+                        <path
+                          d="M13 18v4M15 18v4"
+                          stroke="#101010"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    ),
+                  },
+                  {
+                    title: "Reply control",
+                    detail:
+                      "Only replies publish. Everything else remains private.",
+                    meta: "Private first",
+                    illustration: (
+                      <svg
+                        width="40"
+                        height="40"
+                        viewBox="0 0 40 40"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-primary/70"
+                      >
+                        <path
+                          d="M8 20h24"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeDasharray="3 3"
+                        />
+                        <circle cx="10" cy="20" r="4" fill="currentColor" />
+                        <path
+                          d="M26 20s3-4 6-4 6 4 6 4-3 4-6 4-6-4-6-4z"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                        <circle cx="32" cy="20" r="1.5" fill="currentColor" />
+                      </svg>
+                    ),
+                  },
+                ].map((control) => (
+                  <div
+                    key={control.title}
+                    className="flex min-h-56 flex-col justify-between rounded-[1.15rem] border border-white/[0.1] p-6"
+                  >
+                    <div className="flex items-start justify-between">
+                      {control.illustration}
+                      <span className="rounded-full border border-white/[0.09] px-3 py-1 font-mono text-[0.68rem] text-[#87847f]">
+                        {control.meta}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-medium tracking-[-0.03em]">
+                        {control.title}
+                      </h3>
+                      <p className="mt-3 text-sm leading-6 text-[#8d8a86]">
+                        {control.detail}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="mt-32 max-w-[48rem] sm:mt-40">
+              <div className="mb-9 inline-flex rounded-full border border-white/10 px-4 py-2 font-mono text-xs text-[#96938f]">
+                Questions
+              </div>
+              <LandingFaq questions={questions} />
+            </section>
+
+            <section className="mb-16 mt-32 border-t border-white/[0.09] pt-14 sm:mt-44">
+              <h2 className="max-w-xl text-4xl font-medium tracking-[-0.055em] sm:text-5xl">
+                Give unsaid words somewhere gentle to land.
+              </h2>
+              <div className="mt-10 flex flex-wrap items-center gap-5">
+                {viewer?.username ? (
+                  <Link
+                    href={`/${viewer.username}`}
+                    className={cn(
+                      buttonVariants({ variant: "default", size: "lg" }),
+                      "h-14 rounded-full px-9 text-base font-medium bg-primary text-white hover:bg-primary/90 transition-all duration-200 cursor-pointer shadow-none hover:shadow-none focus:ring-0",
+                    )}
+                  >
+                    Open your inbox
+                  </Link>
+                ) : (
+                  <AuthButtons
+                    user={null}
+                    size="lg"
+                    variant="default"
+                    signInLabel={
+                      <span className="relative pb-0.5 inline-flex flex-col items-center">
+                        <span>Begin quietly</span>
+                        <span className="absolute left-0 right-0 bottom-[-4px] h-[7px] overflow-visible pointer-events-none select-none">
+                          <svg
+                            width="100%"
+                            height="7"
+                            viewBox="0 0 140 7"
+                            preserveAspectRatio="none"
+                            className="w-full h-full stroke-[url(#squiggly-grad-bottom)] origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100"
+                            fill="none"
+                          >
+                            <defs>
+                              <linearGradient id="squiggly-grad-bottom" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stopColor="#ff2a5f" />
+                                <stop offset="100%" stopColor="#ffb000" />
+                              </linearGradient>
+                            </defs>
+                            <path
+                              d="M 0 3.5 Q 8.75 0, 17.5 3.5 T 35 3.5 T 52.5 3.5 T 70 3.5 T 87.5 3.5 T 105 3.5 T 122.5 3.5 T 140 3.5"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </span>
+                      </span>
+                    }
+                    className="[&_button]:h-14 [&_button]:rounded-full [&_button]:px-9 [&_button]:text-base [&_button]:font-medium [&_button]:bg-primary [&_button]:text-white [&_button]:hover:bg-primary/90 [&_button]:transition-all [&_button]:duration-200 [&_button]:cursor-pointer [&_svg]:hidden"
+                  />
+                )}
+              </div>
+            </section>
+          </main>
+
+          <footer className="mt-36 border-t border-white/[0.08] pt-8 pb-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-[#eeecea] opacity-80 select-none">
+              <Image
+                src="/blindsay.png"
+                alt="BLINDSAY"
+                width={20}
+                height={20}
+                className="opacity-70 grayscale rounded-md"
+              />
+              <span className="text-[11px] font-medium tracking-[0.16em] uppercase">BLINDSAY</span>
+            </div>
+            <Link
+              href="https://github.com/electr1fy0/blindsay"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[#85827e] transition-colors hover:text-[#ddd] font-mono text-[13px] tracking-wide"
+            >
+              github/blindsay
+            </Link>
+          </footer>
+        </div>
       </div>
     </div>
   );
