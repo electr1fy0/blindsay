@@ -47,6 +47,7 @@ type UserSettingsData = {
   username: string | null;
   name: string | null;
   email: string | null;
+  image: string | null;
   inboxOpen: boolean;
   inboxPausedUntil: Date | null;
   hiddenWords: string[];
@@ -103,7 +104,7 @@ export function SettingsDialog({
           setStars(
             starCount >= 1000
               ? `${(starCount / 1000).toFixed(1)}k`
-              : String(starCount)
+              : String(starCount),
           );
         }
       })
@@ -113,7 +114,7 @@ export function SettingsDialog({
   useEffect(() => {
     if (typeof window !== "undefined" && user?.username) {
       setShareUrl(
-        `${window.location.protocol}//${window.location.host}/${user.username}`
+        `${window.location.protocol}//${window.location.host}/${user.username}`,
       );
     }
   }, [user?.username]);
@@ -127,7 +128,7 @@ export function SettingsDialog({
       if (res.success) {
         setUser({ ...user, inboxOpen: !user.inboxOpen });
         toast.success(
-          `Inbox ${!user.inboxOpen ? "opened" : "closed"} successfully.`
+          `Inbox ${!user.inboxOpen ? "opened" : "closed"} successfully.`,
         );
         router.refresh();
       } else {
@@ -139,7 +140,7 @@ export function SettingsDialog({
   };
 
   const isPaused = Boolean(
-    user?.inboxPausedUntil && new Date(user.inboxPausedUntil) > new Date()
+    user?.inboxPausedUntil && new Date(user.inboxPausedUntil) > new Date(),
   );
   const now = new Date();
 
@@ -185,7 +186,11 @@ export function SettingsDialog({
                 : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
             }`}
           >
-            <HugeiconsIcon icon={UserSettings01Icon} size={18} strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={UserSettings01Icon}
+              size={18}
+              strokeWidth={1.5}
+            />
             Account
           </button>
           <button
@@ -207,7 +212,11 @@ export function SettingsDialog({
                 : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
             }`}
           >
-            <HugeiconsIcon icon={Notification03Icon} size={18} strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={Notification03Icon}
+              size={18}
+              strokeWidth={1.5}
+            />
             Inbox Control
           </button>
           <button
@@ -224,7 +233,7 @@ export function SettingsDialog({
         </aside>
 
         {/* Top Navbar for Mobile */}
-        <nav className="flex border-b border-border bg-muted/10 p-2 overflow-x-auto scrollbar-none md:hidden shrink-0 gap-1">
+        <nav className="flex border-b border-border bg-muted/10 p-2 pr-12 overflow-x-auto scrollbar-none md:hidden shrink-0 gap-1">
           <button
             onClick={() => setActiveTab("appearance")}
             className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
@@ -244,7 +253,11 @@ export function SettingsDialog({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <HugeiconsIcon icon={UserSettings01Icon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={UserSettings01Icon}
+              size={15}
+              strokeWidth={1.5}
+            />
             Account
           </button>
           <button
@@ -266,7 +279,11 @@ export function SettingsDialog({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <HugeiconsIcon icon={Notification03Icon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={Notification03Icon}
+              size={15}
+              strokeWidth={1.5}
+            />
             Inbox
           </button>
           <button
@@ -313,11 +330,21 @@ export function SettingsDialog({
                   <div className="panel-card-muted p-4 space-y-4">
                     {/* User profile detail block */}
                     <div className="flex items-start gap-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-accent text-lg font-bold text-foreground">
-                        {(user.name ?? user.email ?? "U")
-                          .slice(0, 1)
-                          .toUpperCase()}
-                      </div>
+                      {user.image ? (
+                        <Image
+                          src={user.image}
+                          alt={user.name ?? "Profile"}
+                          width={48}
+                          height={48}
+                          className="h-12 w-12 rounded-full border border-border object-cover shrink-0"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-accent text-lg font-bold text-foreground shrink-0">
+                          {(user.name ?? user.email ?? "U")
+                            .slice(0, 1)
+                            .toUpperCase()}
+                        </div>
+                      )}
                       <div className="space-y-1">
                         <div className="font-semibold text-sm">
                           {user.name ?? "Signed in"}
@@ -350,27 +377,50 @@ export function SettingsDialog({
                       href="https://github.com/electr1fy0/blindsay"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="github-badge flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold transition-colors hover:text-foreground"
+                      className="group relative p-[1px] rounded-full transition-all duration-300 shrink-0 select-none"
                     >
-                      <HugeiconsIcon
-                        icon={GithubIcon}
-                        size={14}
-                        color="currentColor"
-                        strokeWidth={1.5}
-                      />
-                      <span>GitHub</span>
-                      {stars !== null && (
-                        <>
-                          <span className="text-[#888]">|</span>
-                          <span>★ {stars}</span>
-                        </>
-                      )}
+                      {/* Dynamic 1px border layer */}
+                      <div className="absolute inset-0 rounded-full bg-black/10 dark:bg-white/10 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-[#ff2a5f] group-hover:via-[#ffb000] group-hover:via-[#00f5a0] group-hover:via-[#00b9ff] group-hover:to-[#b800ff]" />
+
+                      {/* Inner content layer masking the gradient */}
+                      <div className="relative flex items-center gap-2 whitespace-nowrap rounded-full bg-white dark:bg-[#1c1c1f] px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-all duration-300 group-hover:text-foreground dark:group-hover:text-white">
+                        <HugeiconsIcon
+                          icon={GithubIcon}
+                          size={14}
+                          color="currentColor"
+                          strokeWidth={1.5}
+                          className="shrink-0"
+                        />
+                        <span>GitHub</span>
+                        {stars !== null && (
+                          <>
+                            <span className="text-black/10 dark:text-white/15 group-hover:text-black/20 dark:group-hover:text-white/20 transition-colors duration-200">
+                              |
+                            </span>
+                            <span className="font-mono text-[12px] text-muted-foreground group-hover:text-foreground dark:group-hover:text-white transition-colors duration-200 flex items-center gap-1.5">
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="text-muted-foreground/80 group-hover:text-foreground dark:group-hover:text-white transition-colors duration-200 shrink-0"
+                              >
+                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                              </svg>
+                              {stars}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </Link>
                   </div>
 
                   {/* Sign Out Action */}
                   <div className="border-t border-border pt-4">
-                    <SignOutButton size="sm" className="w-full justify-center rounded-lg" />
+                    <SignOutButton
+                      size="sm"
+                      className="w-full justify-center rounded-lg"
+                    />
                   </div>
                 </div>
               )}
@@ -380,7 +430,7 @@ export function SettingsDialog({
                 <div className="space-y-6 animate-in fade-in-20 duration-150">
                   <div>
                     <h2 className="text-xl font-bold tracking-tight">
-                      Share Your Prompt
+                      Share Your Link
                     </h2>
                     <p className="text-xs text-muted-foreground mt-1">
                       Let others leave honest anonymous notes on your profile.
@@ -389,17 +439,19 @@ export function SettingsDialog({
 
                   <div className="panel-card p-4 space-y-4">
                     <p className="text-xs text-muted-foreground">
-                      Copy your link or scan your QR code to share your inbox with friends, followers, or readers.
+                      Copy your link or scan your QR code to share your inbox
+                      with friends, followers, or readers.
                     </p>
                     {user.username ? (
                       <SharePanel
                         url={shareUrl}
                         orientation="vertical"
-                        className="border-0 bg-transparent shadow-none p-0"
+                        className="border-0 bg-transparent shadow-none p-1.5 pt-2"
                       />
                     ) : (
                       <p className="text-sm text-red-500">
-                        Please set a username in the Account tab first before sharing your link.
+                        Please set a username in the Account tab first before
+                        sharing your link.
                       </p>
                     )}
                   </div>
@@ -413,7 +465,8 @@ export function SettingsDialog({
                       Appearance
                     </h2>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Control light and dark mode plus the accent palette for buttons and replies.
+                      Control light and dark mode plus the accent palette for
+                      buttons and replies.
                     </p>
                   </div>
 
@@ -529,7 +582,7 @@ export function SettingsDialog({
                                   user.inboxPausedUntil
                                     ? formatRelativeTime(
                                         new Date(user.inboxPausedUntil),
-                                        now
+                                        now,
                                       )
                                     : "soon"
                                 }.`
@@ -569,7 +622,7 @@ export function SettingsDialog({
                                 user.inboxPausedUntil
                                   ? formatRelativeTime(
                                       new Date(user.inboxPausedUntil),
-                                      now
+                                      now,
                                     )
                                   : "later"
                               }.`
@@ -640,9 +693,9 @@ export function SettingsDialog({
                         </h3>
                       </div>
                       <p className="text-[0.72rem] leading-relaxed text-muted-foreground">
-                        Messages you receive are completely private. If you reply
-                        to a message, the exchange is published to your public
-                        profile feed. Unreplied items remain hidden.
+                        Messages you receive are completely private. If you
+                        reply to a message, the exchange is published to your
+                        public profile feed. Unreplied items remain hidden.
                       </p>
                     </div>
 
