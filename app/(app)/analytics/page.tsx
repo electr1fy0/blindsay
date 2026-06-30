@@ -11,7 +11,7 @@ export default async function AnalyticsPage() {
   }
 
   const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
+    where: { id: session.user.id },
     select: { id: true, username: true },
   });
 
@@ -26,24 +26,25 @@ export default async function AnalyticsPage() {
 
   const [messages, replies, latestMessage, latestReply, recent] = await Promise.all([
     prisma.message.aggregate({
-      where: { recipientId: user.id, parentId: null },
+      where: { recipientId: user.id, parentId: null, deletedAt: null },
       _count: { id: true },
     }),
     prisma.message.aggregate({
-      where: { recipientId: user.id, parentId: { not: null } },
+      where: { recipientId: user.id, parentId: { not: null }, deletedAt: null },
       _count: { id: true },
     }),
     prisma.message.findFirst({
-      where: { recipientId: user.id, parentId: null },
+      where: { recipientId: user.id, parentId: null, deletedAt: null },
       orderBy: { createdAt: "desc" },
     }),
     prisma.message.findFirst({
-      where: { recipientId: user.id, parentId: { not: null } },
+      where: { recipientId: user.id, parentId: { not: null }, deletedAt: null },
       orderBy: { createdAt: "desc" },
     }),
     prisma.message.findMany({
-      where: { recipientId: user.id, createdAt: { gte: start } },
+      where: { recipientId: user.id, createdAt: { gte: start }, deletedAt: null },
       select: { createdAt: true, parentId: true },
+      take: 1000,
     }),
   ]);
 
@@ -79,11 +80,7 @@ export default async function AnalyticsPage() {
     }
   }
 
-  const maxVal = Math.max(
-    1,
-    ...buckets.map((b) => b.messages),
-    ...buckets.map((b) => b.replies)
-  );
+  const maxVal = Math.max(1, ...buckets.flatMap((b) => [b.messages, b.replies]));
 
   return (
     <div className="page-stack mx-auto w-full max-w-2xl">

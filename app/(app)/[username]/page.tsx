@@ -88,7 +88,6 @@ export default async function UserInboxPage({
       id: true,
       username: true,
       name: true,
-      email: true,
       inboxOpen: true,
       inboxPausedUntil: true,
     },
@@ -99,34 +98,27 @@ export default async function UserInboxPage({
   }
 
   const isOwner = Boolean(
-    session?.user?.email && session.user.email === profile.email,
+    session?.user?.id && session.user.id === profile.id,
   );
   const now = new Date();
   const isPaused = Boolean(
     profile.inboxPausedUntil && profile.inboxPausedUntil > now,
   );
 
-  const baseQuery = {
-    where: {
-      recipientId: profile.id,
-      parentId: null,
-      ...(isOwner
-        ? filter === "published"
-          ? { replies: { some: {} } }
-          : {}
-        : { replies: { some: {} } }),
-    },
-    orderBy: { createdAt: "desc" as const },
-    include: {
-      replies: {
-        orderBy: { createdAt: "asc" as const },
-        take: 1,
-      },
-    },
+  const baseWhere = {
+    recipientId: profile.id,
+    parentId: null as null,
+    deletedAt: null,
+    ...(isOwner
+      ? filter === "published"
+        ? { replies: { some: {} } }
+        : {}
+      : { replies: { some: {} } }),
   };
   const totalWhere = {
     recipientId: profile.id,
     parentId: null as null,
+    deletedAt: null,
     ...(isOwner
       ? filter === "published"
         ? { replies: { some: {} } }
@@ -142,12 +134,21 @@ export default async function UserInboxPage({
           where: {
             recipientId: profile.id,
             parentId: null,
+            deletedAt: null,
             replies: { some: {} },
           },
         })
       : Promise.resolve(0),
     prisma.message.findMany({
-      ...baseQuery,
+      where: baseWhere,
+      orderBy: { createdAt: "desc" as const },
+      include: {
+        replies: {
+          where: { deletedAt: null },
+          orderBy: { createdAt: "asc" as const },
+          take: 1,
+        },
+      },
       skip: isOwner ? skip : 0,
       take: pageSize,
     }),

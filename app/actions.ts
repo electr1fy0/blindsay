@@ -40,15 +40,7 @@ const UNAUTHORIZED_RESPONSE: ActionResponse = {
 
 async function getAuthenticatedUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
-  const email = session?.user?.email;
-  if (!email) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
-
-  return user?.id ?? null;
+  return session?.user?.id ?? null;
 }
 
 export async function createAnonymousMessage(
@@ -74,10 +66,10 @@ export async function createAnonymousMessage(
 
   const recipient = await prisma.user.findUnique({
     where: { id: recipientId },
-    select: { inboxOpen: true, inboxPausedUntil: true, hiddenWords: true },
+    select: { inboxOpen: true, inboxPausedUntil: true, hiddenWords: true, deletedAt: true },
   });
 
-  if (!recipient) {
+  if (!recipient || recipient.deletedAt) {
     return { success: false, message: "Recipient not found." };
   }
 
@@ -225,16 +217,41 @@ export async function deleteMessage(
     return { success: false, message: "You cannot delete this message." };
   }
 
+  const now = new Date();
   if (!message.parentId) {
     await prisma.$transaction([
-      prisma.message.deleteMany({ where: { parentId: messageId } }),
-      prisma.message.delete({ where: { id: messageId } }),
+      prisma.message.updateMany({
+        where: { parentId: messageId },
+        data: { deletedAt: now },
+      }),
+      prisma.message.update({
+        where: { id: messageId },
+        data: { deletedAt: now },
+      }),
     ]);
   } else {
-    await prisma.message.delete({ where: { id: messageId } });
+    await prisma.message.update({
+      where: { id: messageId },
+      data: { deletedAt: now },
+    });
   }
 
   revalidatePath(`/${recipientUsername}`);
+  return { success: true };
+}
+
+export async function deleteAccount(): Promise<ActionResponse> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return UNAUTHORIZED_RESPONSE;
+
+  await prisma.$transaction([
+    prisma.session.deleteMany({ where: { userId } }),
+    prisma.user.update({
+      where: { id: userId },
+      data: { deletedAt: new Date(), username: null },
+    }),
+  ]);
+
   return { success: true };
 }
 
@@ -320,4 +337,19 @@ export async function getUserSettings() {
       hiddenWords: true,
     },
   });
+}
+
+export async function checkForNewMessages(since: Date) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return { hasNew: false };
+
+  const count = await prisma.message.count({
+    where: {
+      recipientId: session.user.id,
+      createdAt: { gt: since },
+      parentId: null,
+    },
+  });
+
+  return { hasNew: count > 0 };
 }
