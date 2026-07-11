@@ -12,9 +12,9 @@ const nextTheme: Record<string, string> = {
 };
 
 const labels: Record<string, string> = {
-  light: "Switch to dark mode",
-  dark: "Switch to system theme",
-  system: "Switch to light mode",
+  light: "Light theme",
+  dark: "Dark theme",
+  system: "System theme",
 };
 
 const icons: Record<string, typeof Sun03Icon> = {
